@@ -7,12 +7,21 @@ from app.models import MarketSnapshot, ScanResult, Token
 from app.portfolio import portfolio_gate
 from app.risk import make_trade_plan, score_signal
 from app.technical import technical_analysis
+from app.universe import discover_universe
 
 
 class TokenHunterAgent:
-    async def run(self, limit=30):
-        rows = await mrnasdog_scored_tokens()
-        return [Token(symbol=x['symbol'], source='mrnasdog', source_score=x['score'], source_url=x['url']) for x in rows[:limit]]
+    async def run(self, limit=100):
+        # Merge independently sourced research, top-market-cap assets, and new DEX candidates.
+        research = await mrnasdog_scored_tokens()
+        discovered = await discover_universe(limit=max(limit, 100))
+        merged = {}
+        for token in discovered:
+            merged[(token.source, token.symbol)] = token
+        for row in research:
+            token = Token(symbol=row['symbol'], source='mrnasdog', source_score=row['score'], source_url=row['url'])
+            merged[('mrnasdog', token.symbol)] = token
+        return sorted(merged.values(), key=lambda t: (t.source != 'mrnasdog', -(t.source_score or 0)))[:limit]
 
 
 class MarketDataAgent:
