@@ -46,6 +46,11 @@ async def test_master_scan_fails_closed_without_order_book(monkeypatch):
 
     agent = orchestrator.MasterAgent()
     agent.hunter.run = fake_hunter
+
+    async def fake_market_run(_token):
+        return live, {'market_cap': 1000000.0}, {'liquidity': {'usd': 500000.0}}, 500000.0, None
+
+    agent.market.run = fake_market_run
     results = await agent.scan(1)
 
     assert len(results) == 1
