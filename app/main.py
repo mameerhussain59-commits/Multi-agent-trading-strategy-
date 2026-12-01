@@ -57,9 +57,9 @@ async def discover():
 
 
 @app.get('/api/scan')
-async def scan(limit: int = 30):
-    if limit < 1 or limit > 50:
-        raise HTTPException(400, 'limit must be 1..50')
+async def scan(limit: int = 100):
+    if limit < 1 or limit > 100:
+        raise HTTPException(400, 'limit must be 1..100')
     results = await master.scan(limit)
     save_scan(results)
     return [x.model_dump(mode='json') for x in results]
@@ -67,7 +67,7 @@ async def scan(limit: int = 30):
 
 @app.post('/api/paper/open/{symbol}')
 async def open_paper(symbol: str):
-    results = await master.scan(30)
+    results = await master.scan(100)
     match = next((x for x in results if x.token.symbol.upper() == symbol.upper()), None)
     if not match:
         raise HTTPException(404, 'No live-data scan available for token')
